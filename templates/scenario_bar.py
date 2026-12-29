@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Patch
 
-from scripts.figure_style import SCENARIO_COLORS, apply_house_style, save_figure, strip_text_for_no_text
+from scripts.figure_style import SCENARIO_COLORS, apply_house_style, localized, save_figure, strip_text_for_no_text
 
 
 def plot_scenario_bar(
@@ -18,12 +18,20 @@ def plot_scenario_bar(
     *,
     output_base: str | Path = "scenario_bar",
     version: str = "with_text",
-    ylabel: str = "Reduction Efficiency (%)",
-    legend_labels=("Single-factor scenario", "Multi-factor scenario", "Comprehensive Integration Scenarios"),
+    ylabel: str | None = None,
+    legend_labels=None,
     formats=("png", "tiff", "pdf"),
     dpi: int = 300,
+    language: str = "en",
+    chinese_font: str | None = None,
 ):
-    apply_house_style(base_font_size=12, complete_spines=True)
+    apply_house_style(base_font_size=12, complete_spines=True, language=language, chinese_font=chinese_font)
+    if ylabel is None:
+        ylabel = localized(language, "Reduction Efficiency (%)", "削减效率 (%)")
+    if legend_labels is None:
+        legend_labels = localized(language,
+            ("Single-factor scenario", "Multi-factor scenario", "Comprehensive Integration Scenarios"),
+            ("单因素情景", "多因素情景", "综合集成情景"))
     fig, ax = plt.subplots(figsize=(9, 6))
 
     bar_colors = [SCENARIO_COLORS[int(t) - 1] for t in scenario_types]

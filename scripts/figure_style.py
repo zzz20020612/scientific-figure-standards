@@ -11,6 +11,8 @@ from typing import Iterable, Mapping
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
+from matplotlib.text import Text
 from matplotlib.colors import LinearSegmentedColormap
 
 
@@ -48,12 +50,37 @@ def mm_to_inch(mm: float) -> float:
     return mm / 25.4
 
 
-def apply_house_style(base_font_size: float = 12, complete_spines: bool = True) -> None:
+ENGLISH_FONTS = ("Arial", "Helvetica", "DejaVu Sans")
+# Portable fallback suggestions, not a fixed project-specific Chinese font mandate.
+CHINESE_FONTS = ("Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC",
+                 "PingFang SC", "SimHei", "SimSun")
+
+
+def localized(language: str, en, zh):
+    """Select built-in display strings without changing data/category keys."""
+    if language not in {"en", "zh"}:
+        raise ValueError("language must be 'en' or 'zh'")
+    return en if language == "en" else zh
+
+
+def apply_house_style(base_font_size: float = 12, complete_spines: bool = True,
+                      *, language: str = "en", chinese_font: str | None = None) -> None:
     """Apply the user's default scientific-figure style."""
+    fonts = list(ENGLISH_FONTS)
+    localized(language, "", "")  # validate independently of text visibility
+    if language == "zh":
+        candidates = (chinese_font,) if chinese_font else CHINESE_FONTS
+        installed = {font.name for font in font_manager.fontManager.ttflist}
+        available = [font for font in candidates if font in installed]
+        if not available:
+            raise RuntimeError("No requested CJK font installed. Install a Chinese font "
+                               "or pass an installed chinese_font family.")
+        # Put CJK before DejaVu Sans; prefer Arial for Latin on modern Matplotlib.
+        fonts = [*ENGLISH_FONTS[:2], *available, ENGLISH_FONTS[-1]]
     mpl.rcParams.update(
         {
             "font.family": "sans-serif",
-            "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+            "font.sans-serif": fonts,
             "font.size": base_font_size,
             "axes.linewidth": 1.0,
             "axes.unicode_minus": False,
@@ -90,20 +117,9 @@ def _make_text_invisible(text) -> None:
 
 def hide_text_preserve_layout(fig) -> None:
     """Hide visible text while preserving text objects, padding, and layout."""
-    for ax in fig.axes:
-        _make_text_invisible(ax.title)
-        _make_text_invisible(ax.xaxis.label)
-        _make_text_invisible(ax.yaxis.label)
-        for text in ax.get_xticklabels() + ax.get_yticklabels():
-            _make_text_invisible(text)
-        legend = ax.get_legend()
-        if legend is not None:
-            for text in legend.get_texts():
-                _make_text_invisible(text)
-            _make_text_invisible(legend.get_title())
-        for text in ax.texts:
-            _make_text_invisible(text)
-    for text in fig.texts:
+    # Gridliner and deferred ticks are created at draw time.
+    fig.canvas.draw()
+    for text in fig.findobj(match=Text):
         _make_text_invisible(text)
 
 
@@ -122,6 +138,8 @@ def save_figure(
     tight: bool = True,
 ) -> list[Path]:
     """Save a submission-ready figure with house defaults and a version suffix."""
+    if version == "no_text":
+        hide_text_preserve_layout(fig)
     output_base = Path(output_base)
     output_base.parent.mkdir(parents=True, exist_ok=True)
     suffix = f"_{version}" if version in {"with_text", "no_text"} else ""

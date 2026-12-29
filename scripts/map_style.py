@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Iterable
 
 import numpy as np
-import rasterio
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap, ListedColormap
 
@@ -37,8 +36,10 @@ def global_classified_cmap(boundaries):
 
 def read_clean_raster(path: str | Path, *, mask_negative: bool = False):
     """Read a single-band raster and return clean data plus source metadata."""
+    import rasterio
+
     with rasterio.open(path) as src:
-        data = src.read(1)
+        data = src.read(1, masked=True).astype(float).filled(np.nan)
         meta = {
             "bounds": src.bounds,
             "crs": src.crs,
@@ -58,10 +59,46 @@ def read_clean_raster(path: str | Path, *, mask_negative: bool = False):
 
 
 def lonlat_mesh(bounds, height: int, width: int):
+    """Return pixel centers for a north-up rectilinear lon/lat raster.
+
+    Bounds are outer cell edges, not center coordinates. For GeoTIFF metadata,
+    use raster_lonlat_edges to validate the CRS and affine first.
+    """
+    if height < 1 or width < 1:
+        raise ValueError("Raster shape must be positive")
     lon_min, lat_min, lon_max, lat_max = bounds
-    lons = np.linspace(lon_min, lon_max, width)
-    lats = np.linspace(lat_max, lat_min, height)
+    if not lon_min < lon_max or not lat_min < lat_max:
+        raise ValueError("Raster bounds must be ordered")
+    dx = (lon_max - lon_min) / width
+    dy = (lat_max - lat_min) / height
+    lons = lon_min + (np.arange(width) + 0.5) * dx
+    lats = lat_max - (np.arange(height) + 0.5) * dy
     return np.meshgrid(lons, lats)
+
+
+def raster_lonlat_edges(meta):
+    """Return 1-D edge coordinates for pcolormesh(shading='flat').
+
+    Reject unsupported CRS/affines rather than silently plotting metres as
+    degrees. Reproject/normalize upstream with variable-appropriate resampling.
+    """
+    crs = meta["crs"]
+    if crs is None or crs.to_epsg() != 4326:
+        raise ValueError("Global lon/lat template requires EPSG:4326; reproject first")
+    t = meta["transform"]
+    if t.b != 0 or t.d != 0 or t.a <= 0 or t.e >= 0:
+        raise ValueError("Template requires north-up, unrotated raster; warp first")
+    h, w = meta["height"], meta["width"]
+    if h < 1 or w < 1:
+        raise ValueError("Raster shape must be positive")
+    x = t.c + np.arange(w + 1) * t.a
+    y = t.f + np.arange(h + 1) * t.e
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+        raise ValueError("Nonfinite raster coordinates")
+    tol = 1e-7
+    if x[0] < -180 - tol or x[-1] > 180 + tol or y[-1] < -90 - tol or y[0] > 90 + tol:
+        raise ValueError("Normalize lon/lat bounds to [-180, 180], [-90, 90] first")
+    return x, y
 
 
 def remove_colorbar_text(cbar) -> None:
@@ -72,7 +109,7 @@ def remove_colorbar_text(cbar) -> None:
     for text in cbar.ax.get_xticklabels() + cbar.ax.get_yticklabels():
         text.set_alpha(0)
         text.set_color((0, 0, 0, 0))
-    for text in cbar.ax.texts:
+    for text in (cbar.ax.xaxis.get_offset_text(), cbar.ax.yaxis.get_offset_text(), *cbar.ax.texts):
         text.set_alpha(0)
         text.set_color((0, 0, 0, 0))
 

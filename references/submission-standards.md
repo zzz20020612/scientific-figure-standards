@@ -45,7 +45,7 @@ Do not use these dimensions as an excuse to shrink the user's typography automat
 - Keep font sizes from the user's current code/templates by default.
 - Do not automatically convert figures to tiny journal-style fonts such as 7-8 pt.
 - Only change font sizes when the user explicitly asks for a target journal's final-size layout or when overlap/cropping makes the figure unusable.
-- Use English figure text by default.
+- Use English figure text by default; use Chinese for Chinese-language manuscripts when requested. The language profile is independent of with-text/no-text. See `references/language-report-standards.md`.
 - Avoid large in-plot titles for submission figures. Put titles, interpretation, and long explanations in the caption or manuscript text.
 
 ## Outputs
@@ -103,7 +103,7 @@ These checks do not require adding extra text to the figure.
 For submission maps:
 
 - Follow the user's existing map code for style, including coastline, boundaries, colorbar, graticules, and palette.
-- World maps default to Robinson; lon/lat raster data uses `PlateCarree()` as the data transform.
+- World maps default to Robinson; verified EPSG:4326 lon/lat raster data uses `PlateCarree()` as the data transform. Use affine-derived pixel edges and validate CRS before rendering.
 - Regional lon/lat maps default to EPSG:4326 / PlateCarree unless a better display projection is required.
 - Area, distance, buffer, and density calculations must not be performed directly in EPSG:4326. Use a suitable projected CRS for calculations.
 - Read nodata from source rasters and mask nodata, NaN, and inf before plotting.

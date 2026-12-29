@@ -12,7 +12,7 @@ The standards preserve a consistent house style for manuscript figures, scientif
 
 ## Version and License
 
-Current version: `0.4.0`
+Current version: `0.5.0-draft`
 
 License: MIT. You may freely use, copy, modify, distribute, and adapt this project.
 
@@ -20,7 +20,7 @@ License: MIT. You may freely use, copy, modify, distribute, and adapt this proje
 
 - Ask whether each output should be `with_text`, `no_text`, or both before plotting.
 - Treat `no_text` as transparent text placeholders that preserve layout, not as deleted labels.
-- Use English figure text by default.
+- Use English figure text by default, with a separate Chinese-language manuscript/report profile.
 - Use an Arial-first, white-background, high-DPI scientific style.
 - Default submission exports to PNG 300 dpi, TIFF 300 dpi, and PDF.
 - Use panel labels `a`, `b`, `c` without parentheses for multi-panel submission figures.
@@ -98,4 +98,4 @@ Copy or merge this repository's `AGENTS.md` into the target project's `AGENTS.md
 
 ## First-Version Note
 
-This project still intentionally leaves north-arrow and scale-bar standards for a later update.
+The fixed visual conventions for north arrows and scale bars remain open; the map reference now defines geographic accuracy checks. Chinese font alternatives are portable implementation suggestions, pending confirmation of project-specific typography.

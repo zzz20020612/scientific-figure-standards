@@ -15,7 +15,7 @@ import pandas as pd
 import seaborn as sns
 from sklearn.metrics import mean_squared_error, r2_score
 
-from scripts.figure_style import DATASET_COLORS, apply_house_style, save_figure, strip_text_for_no_text
+from scripts.figure_style import DATASET_COLORS, apply_house_style, localized, save_figure, strip_text_for_no_text
 
 
 def plot_scatter_regression(
@@ -29,8 +29,10 @@ def plot_scatter_regression(
     version: str = "with_text",
     formats=("png", "tiff", "pdf"),
     dpi: int = 300,
+    language: str = "en",
+    chinese_font: str | None = None,
 ):
-    apply_house_style(base_font_size=12, complete_spines=True)
+    apply_house_style(base_font_size=12, complete_spines=True, language=language, chinese_font=chinese_font)
 
     g = sns.jointplot(
         data=data,
@@ -71,8 +73,8 @@ def plot_scatter_regression(
     ax.set_xlim(0, max_val)
     ax.set_ylim(0, max_val)
 
-    ax.set_xlabel(f"Obs {variable_label} Load Fraction", fontsize=25)
-    ax.set_ylabel(f"Pred {variable_label} Load Fraction", fontsize=25)
+    ax.set_xlabel(localized(language, f"Obs {variable_label} Load Fraction", f"实测{variable_label}负荷占比"), fontsize=25)
+    ax.set_ylabel(localized(language, f"Pred {variable_label} Load Fraction", f"预测{variable_label}负荷占比"), fontsize=25)
     ax.tick_params(axis="both", labelsize=25)
 
     handles, labels = ax.get_legend_handles_labels()
@@ -87,7 +89,7 @@ def plot_scatter_regression(
             handle = handles[labels.index(name)] if name in labels else handles[0]
             legend = ax.legend(
                 [handle],
-                [f"{'Training data' if name == 'Train' else 'Test data'}\nR2 = {r2:.2f}\nRMSE = {rmse:.3f}"],
+                [f"{localized(language, 'Training data' if name == 'Train' else 'Test data', '训练集' if name == 'Train' else '测试集')}\nR2 = {r2:.2f}\nRMSE = {rmse:.3f}"],
                 fontsize=25,
                 loc=loc,
                 frameon=True,

@@ -23,8 +23,8 @@ When the requested figure resembles an existing pattern, start from `templates/`
 
 ## Hard Defaults
 
-- Use English figure text by default.
-- Use Arial first, with Helvetica and DejaVu Sans as fallbacks.
+- Use English figure text by default; support Chinese-language manuscripts/reports independently of text/no-text.
+- Prefer Arial for Latin text; configure installed CJK fonts for Chinese and check glyphs.
 - Use a white background.
 - Use complete axes/spines by default for ordinary scientific plots.
 - Use restrained, publication-style palettes; do not use rainbow, random, or default matplotlib colors when a house palette applies.
@@ -41,6 +41,7 @@ When the requested figure resembles an existing pattern, start from `templates/`
 When this repository is available, consult these files before implementing substantial plotting work:
 
 - `references/template-guide.md` for template selection.
+- `references/language-report-standards.md` for Chinese/English manuscripts and reports.
 - `references/submission-standards.md` for final manuscript, journal, thesis, or publication-ready outputs.
 - `references/visual-standards.md` for scientific plot style and QA.
 - `references/map-standards.md` for maps, CRS, GeoTIFF, and colorbar rules.

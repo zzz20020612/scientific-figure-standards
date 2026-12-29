@@ -17,7 +17,7 @@ Use templates when the user asks for a figure that resembles the established hou
 
 1. Pick the closest template.
 2. Copy it into the target project or import it from the cloned skill directory.
-3. Adapt only data loading, labels, units, and variable-specific limits.
+3. Adapt data loading, labels, units, and variable-specific limits. Pass `language="zh"` for Chinese figures, supplying translated category/feature names and colorbar labels while preserving stable data keys and color semantics. English remains the default. See `references/language-report-standards.md`.
 4. Preserve the template's style constants unless the user explicitly requests a deviation.
 5. Generate requested `with_text`, `no_text`, or both versions.
 6. For `no_text`, create all labels, tick labels, legends, annotations, panel labels, colorbar text, and map graticule labels first; then make them transparent to preserve layout.

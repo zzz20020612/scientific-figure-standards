@@ -20,8 +20,10 @@ def plot_broken_axis_bar(
     version: str = "with_text",
     formats=("png", "tiff", "pdf"),
     dpi: int = 300,
+    language: str = "en",
+    chinese_font: str | None = None,
 ):
-    apply_house_style(base_font_size=12, complete_spines=True)
+    apply_house_style(base_font_size=12, complete_spines=True, language=language, chinese_font=chinese_font)
     fig, (ax_top, ax_bottom) = plt.subplots(2, 1, figsize=(8, 8), gridspec_kw={"height_ratios": [7, 1], "hspace": 0.03})
 
     x_pos = np.arange(len(labels))
