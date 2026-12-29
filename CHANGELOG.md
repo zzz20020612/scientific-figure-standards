@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0-draft] - 2026-12-29
+
+- Add independently selectable English and Chinese language profiles for manuscript and report figures, with CJK font verification and localized template strings.
+- Preserve existing house palettes, font-size ranges, and submission outputs.
+- Correct raster pixel geometry and reject unsupported CRS/affines in the global template; honor raster masks.
+- Improve no-text handling for secondary legends, titles, tick offsets, and deferred tick artists.
+- Export both text versions from the same figure. Support Simplified Chinese faces in Noto collections and verify representative glyphs.
+- Allow separate display labels for SHAP and broken-axis charts. Keep plotted SHAP x coordinates unchanged and use vertical jitter only. Adjust scenario legends to avoid bar labels.
+- Add regression tests for bilingual rendering and paired exports. Project-specific style parameters are pending source review.
+
 ## [0.4.0] - 2026-05-22
 
 ### Added

@@ -14,7 +14,8 @@ Maps follow the same version rule as all figures:
 ## Projection Rules
 
 - World maps default to Robinson projection.
-- World lon/lat raster data is drawn with `transform=ccrs.PlateCarree()`.
+- Only verified EPSG:4326 rasters use `transform=ccrs.PlateCarree()` in the provided template. If CRS is absent, do not guess. Reproject projected or non-WGS84 source data explicitly; use resampling appropriate to continuous, categorical, or extensive quantities.
+- Derive pixel edges from the affine and plot with `shading="flat"`. Pixel centers are offset by half a pixel from the bounds; never use bounds endpoints as centers. The bundled template rejects rotated, south-up, and non-normalized longitude grids rather than misplacing them.
 - Regional maps do not default to Robinson.
 - For regional lon/lat data, prefer EPSG:4326 / PlateCarree unless there is a clear analytical or cartographic reason to use a projected CRS.
 - For administrative boundaries, watersheds, and local study areas, respect the data CRS and map purpose.
@@ -126,9 +127,16 @@ No-text maps:
 - Do not call `set_ticks([])`, `set_ticklabels([])`, `NullLocator`, or `NullFormatter` solely to make a no-text version, because those change the layout and remove the user's future text-placement guide.
 - Keep the colorbar body and outline unless the user requests a fully minimal map.
 
+## Regional and National Map Composition
+
+- Preserve the actual study-area boundary and use a verified boundary layer appropriate to the publication. For national maps, use the user's approved complete boundary/inset assets and check geographic coverage before delivery; do not invent lines or inset geometry.
+- Draw background boundaries in fine, subdued strokes, emphasize only the scientific subject, and keep any locator inset, label, legend, and colorbar clear of data.
+- For comparable periods/scenarios of the same quantity, use the same extent, palette, norm, class boundaries, and units; separate nodata from valid zero.
+- Do not stretch maps to fill a rectangular panel; keep projection geometry. In Chinese maps, translate textual labels and units where appropriate; keep unambiguous geographic coordinate notation.
+
 ## North Arrow and Scale Bar
 
-First version intentionally does not define north-arrow or scale-bar standards. Treat them as a future extension. If a task needs them, ask the user for the desired convention or wait for the updated skill.
+No user-approved fixed appearance is yet established. If an arrow or scale bar is requested, use true north at its placement (or explicitly identify grid north), and calculate ground distance at the map location using a suitable metric projection or geodesic approach. Never use a degree-to-km constant or an arbitrary graphic. A single scale bar is not globally valid on a Robinson world map; omit it unless a localized interpretation is justified. Confirm house placement, style, and units if not already provided.
 
 ## QA
 

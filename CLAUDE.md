@@ -8,6 +8,7 @@ Core behavior:
 
 - For any plotting, map, GeoTIFF/raster, model-result chart, manuscript figure, or publication-export task, use the standards in `SKILL.md`.
 - Ask whether output should be `with_text`, `no_text`, or both unless already specified.
+- Select Chinese or English language separately from the text/no-text version. Read `references/language-report-standards.md` for report/manuscript localization and font checks.
 - Treat `no_text` as transparent text placeholders, not deleted text. Create labels/ticks/legends/colorbar text first, then make them invisible while preserving layout.
 - For world maps, keep concise left-edge latitude and bottom-edge longitude labels. Use `xlocs=[-90, 0, 90]`, `ylocs=[90, 60, 30, 0, -30, -60, -90]`, unrotated labels, and size about 10.
 - For submission figures, default to PNG 300 dpi, TIFF 300 dpi, and PDF. Do not default to SVG.

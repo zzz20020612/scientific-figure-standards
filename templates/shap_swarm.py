@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from scripts.figure_style import apply_house_style, make_shap_cmap, save_figure, strip_text_for_no_text
+from scripts.figure_style import apply_house_style, localized, make_shap_cmap, save_figure
 
 
 def plot_shap_swarm(
@@ -20,10 +20,13 @@ def plot_shap_swarm(
     output_base: str | Path = "shap_swarm",
     version: str = "with_text",
     sample_size_per_feature: int = 15500,
+    display_labels=None,
     formats=("png", "tiff", "pdf"),
     dpi: int = 300,
+    language: str = "en",
+    chinese_font: str | None = None,
 ):
-    apply_house_style(base_font_size=10, complete_spines=True)
+    apply_house_style(base_font_size=10, complete_spines=True, language=language, chinese_font=chinese_font)
     custom_cmap = make_shap_cmap()
 
     feature_names = shap_data[feature_col].unique().tolist()
@@ -47,6 +50,7 @@ def plot_shap_swarm(
     fig, ax = plt.subplots(figsize=(7, len(feature_names) * 0.8), dpi=dpi)
     bar_color = "#B0C4DE"
 
+    rng = np.random.default_rng(42)
     for i, feature in enumerate(sorted_feature_names):
         feature_data = sampled_data[sampled_data[feature_col] == feature]
         shap_values = feature_data[shap_col].to_numpy()
@@ -56,11 +60,9 @@ def plot_shap_swarm(
         else:
             norm_values = np.zeros_like(feature_values)
         order = np.argsort(norm_values)
-        np.random.seed(42)
-        y_jitter = np.random.normal(0, 0.08, size=len(order))
-        x_jitter = np.random.normal(0, 0.008, size=len(order))
+        y_jitter = rng.normal(0, 0.08, size=len(order))
         ax.scatter(
-            shap_values[order] + x_jitter,
+            shap_values[order],
             np.ones(len(order)) * i + y_jitter,
             c=norm_values[order],
             cmap=custom_cmap,
@@ -71,20 +73,21 @@ def plot_shap_swarm(
         )
 
     ax.set_yticks(range(len(sorted_feature_names)))
-    ax.set_yticklabels(sorted_feature_names)
-    ax.set_xlabel("SHAP Value", fontsize=11)
+    names = display_labels or {}
+    ax.set_yticklabels([names.get(key, key) for key in sorted_feature_names])
+    ax.set_xlabel(localized(language, "SHAP Value", "SHAP值"), fontsize=11)
 
     ax2 = ax.twiny()
     bars = ax2.barh(range(len(sorted_feature_names)), sorted_importance, color=bar_color, alpha=0.3, height=0.6, edgecolor="none")
 
     for bar, value in zip(bars, sorted_importance):
         ax2.text(max(sorted_importance) * 0.02, bar.get_y() + bar.get_height() / 2, f"{value:.3f}", va="center", ha="left", fontsize=8, color="black")
-    ax2.set_xlabel("Mean |SHAP Value|", fontsize=10, color=bar_color)
-    ax2.tick_params(axis="x", labelsize=9, colors=bar_color)
+    ax2.set_xlabel(localized(language, "Mean |SHAP Value|", "平均绝对SHAP值"), fontsize=10, color="#46788E")
+    ax2.tick_params(axis="x", labelsize=9, colors="#46788E")
     fig.subplots_adjust(left=0.25, right=0.82)
     cax = fig.add_axes([0.85, 0.2, 0.025, 0.6])
     cbar = fig.colorbar(plt.cm.ScalarMappable(cmap=custom_cmap), cax=cax)
-    cbar.set_label("Feature Value", fontsize=10)
+    cbar.set_label(localized(language, "Normalized feature value", "归一化特征值"), fontsize=10)
     cbar.ax.tick_params(labelsize=9)
     cbar.outline.set_visible(False)
 
@@ -94,9 +97,6 @@ def plot_shap_swarm(
     for spine in ax2.spines.values():
         spine.set_visible(True)
         spine.set_linewidth(0.5)
-
-    if version != "with_text":
-        strip_text_for_no_text(fig)
 
     saved = save_figure(fig, output_base, version=version, formats=formats, dpi=dpi)
     plt.close(fig)

@@ -7,7 +7,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from scripts.figure_style import POLLUTANT_COLORS, apply_house_style, save_figure, strip_text_for_no_text
+from scripts.figure_style import POLLUTANT_COLORS, apply_house_style, save_figure
 
 
 def plot_broken_axis_bar(
@@ -16,12 +16,15 @@ def plot_broken_axis_bar(
     annotations=None,
     *,
     break_point: float = 55,
+    display_labels=None,
     output_base: str | Path = "broken_axis_bar",
     version: str = "with_text",
     formats=("png", "tiff", "pdf"),
     dpi: int = 300,
+    language: str = "en",
+    chinese_font: str | None = None,
 ):
-    apply_house_style(base_font_size=12, complete_spines=True)
+    apply_house_style(base_font_size=12, complete_spines=True, language=language, chinese_font=chinese_font)
     fig, (ax_top, ax_bottom) = plt.subplots(2, 1, figsize=(8, 8), gridspec_kw={"height_ratios": [7, 1], "hspace": 0.03})
 
     x_pos = np.arange(len(labels))
@@ -36,15 +39,13 @@ def plot_broken_axis_bar(
     ax_top.set_ylim(break_point, max_percentage * 1.1)
     ax_bottom.set_ylim(0, break_point)
     ax_top.set_xticks([])
-    ax_bottom.set_xticks([])
+    ax_bottom.set_xticks(x_pos, labels=labels if display_labels is None else display_labels, fontsize=20)
     ax_top.tick_params(axis="y", labelsize=40)
     ax_bottom.tick_params(axis="y", labelsize=40)
 
     for bar, label in zip(bars_top, annotations):
         if label:
             ax_top.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + max_percentage * 0.05, str(label), ha="center", va="bottom", fontsize=30, fontweight="bold")
-    if version != "with_text":
-        strip_text_for_no_text(fig)
 
     d = 0.010
     kwargs = dict(transform=ax_top.transAxes, color="k", clip_on=False)

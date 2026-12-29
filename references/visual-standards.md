@@ -14,6 +14,7 @@ For formal scientific outputs, establish a compact contract before plotting:
 Purpose:
 Core conclusion or figure role:
 Output version: with_text / no_text / both
+Text language: en / zh (independent of output version)
 Final use: manuscript / presentation / supplement / submission
 Data transformations:
 Statistics or model metrics:
@@ -24,8 +25,8 @@ Do not force this into a long user-facing form when the task is simple. Infer wh
 
 ## Typography
 
-- Default text language: English.
-- Default font stack: Arial, Helvetica, DejaVu Sans.
+- Default text language: English for manuscripts. For Chinese manuscripts and Chinese reports, use the Chinese language profile; use English for explicitly requested English reports.
+- Default English font stack: Arial, Helvetica, DejaVu Sans. For Chinese text, use an available CJK font alongside Arial/Latin fallback, as described in `references/language-report-standards.md`.
 - Use `axes.unicode_minus = False`.
 - Use mathtext for units such as `kg capita$^{-1}$`, `mol g$^{-1}$ day$^{-1}$`, and `Mean |SHAP Value|`.
 - Manuscript figures normally avoid large in-plot titles. Use captions for titles.
@@ -136,7 +137,7 @@ Check before delivery:
 
 - Correct requested version: with_text, no_text, or both.
 - No visible text remains in no-text outputs, while original text positions and spacing are preserved.
-- No visible mojibake, accidental Chinese labels, or fallback CJK font unless requested.
+- No mojibake, missing glyphs, accidental mixed-language labels, or unjustified font substitution.
 - Units match data transformations.
 - Colors match the semantic palette.
 - Text, legend, markers, and colorbars do not overlap.
