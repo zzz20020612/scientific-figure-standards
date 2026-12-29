@@ -115,14 +115,7 @@ def remove_colorbar_text(cbar) -> None:
 
 
 def save_map(fig, output_base: str | Path, *, version: str, formats: Iterable[str] = SUBMISSION_FORMATS, dpi: int = 300):
-    output_base = Path(output_base)
-    output_base.parent.mkdir(parents=True, exist_ok=True)
-    saved = []
-    for ext in formats:
-        path = output_base.with_name(f"{output_base.name}_{version}.{ext.lstrip('.')}")
-        kwargs = {"bbox_inches": "tight", "facecolor": "white"}
-        if ext.lower() in {"png", "jpg", "jpeg", "tif", "tiff"}:
-            kwargs["dpi"] = dpi
-        fig.savefig(path, **kwargs)
-        saved.append(path)
-    return saved
+    """Use the same text visibility and output naming rules as other figures."""
+    from scripts.figure_style import save_figure
+
+    return save_figure(fig, output_base, version=version, formats=formats, dpi=dpi)

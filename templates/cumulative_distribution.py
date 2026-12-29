@@ -7,7 +7,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from scripts.figure_style import POLLUTANT_COLORS, apply_house_style, localized, save_figure, strip_text_for_no_text
+from scripts.figure_style import POLLUTANT_COLORS, apply_house_style, localized, save_figure
 
 
 def plot_cumulative_distribution(
@@ -56,8 +56,6 @@ def plot_cumulative_distribution(
     legend.get_frame().set_facecolor("white")
     legend.get_frame().set_edgecolor("gray")
     legend.get_frame().set_linewidth(0.5)
-    if version != "with_text":
-        strip_text_for_no_text(fig)
 
     saved = save_figure(fig, output_base, version=version, formats=formats, dpi=dpi)
     plt.close(fig)

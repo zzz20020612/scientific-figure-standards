@@ -10,12 +10,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 from sklearn.metrics import mean_squared_error, r2_score
 
-from scripts.figure_style import DATASET_COLORS, apply_house_style, localized, save_figure, strip_text_for_no_text
+from scripts.figure_style import DATASET_COLORS, apply_house_style, localized, save_figure
 
 
 def plot_scatter_regression(
@@ -24,7 +25,7 @@ def plot_scatter_regression(
     actual_col: str,
     predicted_col: str,
     dataset_col: str = "Dataset",
-    variable_label: str = "Variable",
+    variable_label: str | None = None,
     output_base: str | Path = "scatter_regression",
     version: str = "with_text",
     formats=("png", "tiff", "pdf"),
@@ -34,6 +35,8 @@ def plot_scatter_regression(
 ):
     apply_house_style(base_font_size=12, complete_spines=True, language=language, chinese_font=chinese_font)
 
+    if variable_label is None:
+        variable_label = localized(language, "Variable", "")
     g = sns.jointplot(
         data=data,
         x=actual_col,
@@ -65,6 +68,7 @@ def plot_scatter_regression(
                 ax=ax,
                 color=color,
                 ci=95,
+                seed=42,
                 line_kws={"linewidth": 2},
             )
 
@@ -87,20 +91,20 @@ def plot_scatter_regression(
             r2 = r2_score(subset[actual_col], subset[predicted_col])
             rmse = np.sqrt(mean_squared_error(subset[actual_col], subset[predicted_col]))
             handle = handles[labels.index(name)] if name in labels else handles[0]
+            split_label = localized(language, "Training data", "训练集") if name == "Train" else localized(language, "Test data", "测试集")
             legend = ax.legend(
                 [handle],
-                [f"{localized(language, 'Training data' if name == 'Train' else 'Test data', '训练集' if name == 'Train' else '测试集')}\nR2 = {r2:.2f}\nRMSE = {rmse:.3f}"],
+                [f"{split_label}\nR² = {r2:.2f}\nRMSE = {rmse:.3f}"],
                 fontsize=25,
                 loc=loc,
                 frameon=True,
                 facecolor="lightgray",
             )
             legends.append(legend)
-        if legends:
+        if len(legends) > 1:
             ax.add_artist(legends[0])
-    if version != "with_text":
-        strip_text_for_no_text(g.fig)
 
     g.fig.subplots_adjust(hspace=0, wspace=0)
     saved = save_figure(g.fig, output_base, version=version, formats=formats, dpi=dpi)
+    plt.close(g.fig)
     return g.fig, saved

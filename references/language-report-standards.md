@@ -46,3 +46,22 @@ Adapt terminology to the actual variable. E.g. do not translate a normalized loa
 Use `apply_house_style(language="en")` or `apply_house_style(language="zh", chinese_font="...")` (omit the override to select installed alternatives). The helper fails if the Chinese profile has no supported installed CJK family. Built-in templates allow `language` and `chinese_font`; supply localized caller-owned labels and category names separately. Do not rename data columns or semantic palette keys just to translate display text.
 
 Verify CJK glyphs, minus signs, superscripts, legends, tick labels and embedded PDF fonts in the rendered files. Chinese and English figures must show the same data. Maintain the original PNG/TIFF/PDF export defaults unless the user specifies otherwise.
+
+## Export both languages
+
+Run a template once per language. Keep the data, units and limits fixed across runs. The following example assumes that the scenario identifiers are shared and the input reductions are already percentages.
+
+```python
+from templates.scenario_bar import plot_scenario_bar
+
+for lang in ("zh", "en"):
+    fig, paths = plot_scenario_bar(
+        ["S1", "S2", "S3"], [12, 19, 24], [1, 2, 3],
+        language=lang, version="both", output_base=f"figures/reduction_{lang}",
+    )
+```
+
+- Pass `version="both"` to write matched `_with_text` and `_no_text` files from one figure per language. Verify matched dimensions within each language. Different language labels can change the tight crop.
+- For SHAP, pass a `display_labels` dictionary keyed by feature ID. For broken-axis bars, pass a sequence of display labels in bar order. For maps, pass the localized quantity and unit in `colorbar_label`.
+- For mixed-script labels use Matplotlib 3.6+ and a Chinese font with the required glyphs. When only the first face in a Noto CJK collection is listed, the helper can register its SC faces for the current Python process via fontTools. No font files are bundled.
+- With Noto CJK OpenType/CFF fonts, some PDF readers report a font-type mismatch even when the glyphs render. Check the rendered PDF and embedded fonts. Use a suitable TrueType Chinese font when the destination requires strict TrueType embedding.

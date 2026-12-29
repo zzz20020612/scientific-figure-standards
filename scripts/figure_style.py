@@ -6,7 +6,9 @@ standards. Keep functions small and explicit so project scripts can adapt them.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Iterable, Mapping
 
 import matplotlib as mpl
@@ -63,24 +65,55 @@ def localized(language: str, en, zh):
     return en if language == "en" else zh
 
 
+@lru_cache(maxsize=1)
+def _register_noto_sc():
+    """Use the SC faces when Matplotlib sees only the first face in Noto's TTC."""
+    from fontTools.ttLib import TTCollection
+
+    directory = TemporaryDirectory(prefix="figure-font-")
+    sources = {Path(f.fname) for f in font_manager.fontManager.ttflist
+               if f.name.startswith("Noto Sans CJK") and Path(f.fname).suffix.lower() == ".ttc"}
+    for path in sorted(sources):
+        with TTCollection(path, lazy=True) as collection:
+            for face in collection.fonts:
+                if face["name"].getDebugName(1) == "Noto Sans CJK SC":
+                    target = Path(directory.name) / (path.stem + ".otf")
+                    face.save(target)
+                    font_manager.fontManager.addfont(str(target))
+                    break
+    # Keep temporary faces available throughout rendering, including PDF export.
+    return directory
+
+
+def _chinese_families(override):
+    candidates = (override,) if override else CHINESE_FONTS
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    if not installed.intersection(candidates) and "Noto Sans CJK SC" in candidates:
+        _register_noto_sc()
+        installed = {f.name for f in font_manager.fontManager.ttflist}
+    for family in candidates:
+        if family not in installed:
+            continue
+        path = font_manager.findfont(font_manager.FontProperties(family=[family]),
+                                     fallback_to_default=False)
+        face = font_manager.get_font(path)
+        if all(face.get_char_index(ord(c)) for c in "中文地图"):
+            # A list of concrete families allows per-glyph fallback in mixed labels.
+            latin = next(name for name in ENGLISH_FONTS if name in installed)
+            return [latin, family]
+    raise RuntimeError(f"No CJK font with Chinese glyphs found among {candidates}. "
+                       "Install a Chinese font or specify chinese_font.")
+
+
 def apply_house_style(base_font_size: float = 12, complete_spines: bool = True,
                       *, language: str = "en", chinese_font: str | None = None) -> None:
     """Apply the user's default scientific-figure style."""
-    fonts = list(ENGLISH_FONTS)
-    localized(language, "", "")  # validate independently of text visibility
-    if language == "zh":
-        candidates = (chinese_font,) if chinese_font else CHINESE_FONTS
-        installed = {font.name for font in font_manager.fontManager.ttflist}
-        available = [font for font in candidates if font in installed]
-        if not available:
-            raise RuntimeError("No requested CJK font installed. Install a Chinese font "
-                               "or pass an installed chinese_font family.")
-        # Put CJK before DejaVu Sans; prefer Arial for Latin on modern Matplotlib.
-        fonts = [*ENGLISH_FONTS[:2], *available, ENGLISH_FONTS[-1]]
+    localized(language, "", "")
+    families = _chinese_families(chinese_font) if language == "zh" else ["sans-serif"]
     mpl.rcParams.update(
         {
-            "font.family": "sans-serif",
-            "font.sans-serif": fonts,
+            "font.family": families,
+            "font.sans-serif": list(ENGLISH_FONTS),
             "font.size": base_font_size,
             "axes.linewidth": 1.0,
             "axes.unicode_minus": False,
@@ -106,7 +139,10 @@ def style_axes(ax, *, complete_spines: bool = True, grid: bool = False) -> None:
         ax.spines[side].set_visible(complete_spines or side in ("left", "bottom"))
         ax.spines[side].set_linewidth(1.0)
     ax.tick_params(axis="both", which="major", direction="out", length=4, width=1)
-    ax.grid(grid, linestyle="--", linewidth=0.5, alpha=0.5, color="gray")
+    if grid:
+        ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.5, color="gray")
+    else:
+        ax.grid(False)
 
 
 def _make_text_invisible(text) -> None:
@@ -138,17 +174,40 @@ def save_figure(
     tight: bool = True,
 ) -> list[Path]:
     """Save a submission-ready figure with house defaults and a version suffix."""
-    if version == "no_text":
-        hide_text_preserve_layout(fig)
+    if version not in {"with_text", "no_text", "both"}:
+        raise ValueError("version must be 'with_text', 'no_text' or 'both'")
     output_base = Path(output_base)
     output_base.parent.mkdir(parents=True, exist_ok=True)
-    suffix = f"_{version}" if version in {"with_text", "no_text"} else ""
+    extensions = tuple(ext.lstrip(".").lower() for ext in formats)
     saved: list[Path] = []
-    for ext in formats:
-        path = output_base.with_name(f"{output_base.name}{suffix}.{ext.lstrip('.')}")
-        kwargs = {"bbox_inches": "tight"} if tight else {}
-        if ext.lower() in {"png", "jpg", "jpeg", "tif", "tiff"}:
-            kwargs["dpi"] = dpi
-        fig.savefig(path, facecolor="white", **kwargs)
-        saved.append(path)
+
+    def export(suffix):
+        for ext in extensions:
+            path = output_base.with_name(f"{output_base.name}_{suffix}.{ext}")
+            fig.savefig(path, facecolor="white", bbox_inches="tight" if tight else None,
+                        dpi=dpi)
+            saved.append(path)
+
+    if version in {"with_text", "both"}:
+        export("with_text")
+    if version in {"no_text", "both"}:
+        fig.canvas.draw()
+        original = [(t, t.get_color(), t.get_alpha()) for t in fig.findobj(match=Text)]
+        # Cartopy may build fresh labels during export, e.g. for vector backends.
+        grid_styles = [(gl, key, getattr(gl, key)) for ax in fig.axes
+                       for gl in ax.get_children() for key in ("xlabel_style", "ylabel_style")
+                       if isinstance(getattr(gl, key, None), dict)]
+        try:
+            for gl, key, style in grid_styles:
+                setattr(gl, key, dict(style, alpha=0))
+            for text, _, _ in original:
+                _make_text_invisible(text)
+            export("no_text")
+        finally:
+            if version == "both":
+                for gl, key, style in grid_styles:
+                    setattr(gl, key, style)
+                for text, color, alpha in original:
+                    text.set_color(color)
+                    text.set_alpha(alpha)
     return saved

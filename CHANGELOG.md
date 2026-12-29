@@ -8,7 +8,9 @@ All notable changes to this project will be documented in this file.
 - Preserve existing house palettes, font-size ranges, and submission outputs.
 - Correct raster pixel geometry and reject unsupported CRS/affines in the global template; honor raster masks.
 - Improve no-text handling for secondary legends, titles, tick offsets, and deferred tick artists.
-- Add regression tests. Exact Paper 3.5 house-style parameters are pending source review.
+- Export both text versions from the same figure. Support Simplified Chinese faces in Noto collections and verify representative glyphs.
+- Allow separate display labels for SHAP and broken-axis charts. Keep plotted SHAP x coordinates unchanged and use vertical jitter only. Adjust scenario legends to avoid bar labels.
+- Add regression tests for bilingual rendering and paired exports. Project-specific style parameters are pending source review.
 
 ## [0.4.0] - 2026-05-22
 
